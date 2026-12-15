@@ -615,6 +615,16 @@ class TestToolParsing(unittest.TestCase):
         tool_calls = kimi_k3.parse_tool_call(test_case, None)
         self.assertEqual(tool_calls, [{"name": "say", "arguments": {"text": "hi"}}])
 
+        # Unterminated leading call must not steal the next call's arguments
+        test_case = (
+            '<|open|>call tool="first" index="1"<|sep|>'
+            '<|open|>call tool="second" index="2"<|sep|>'
+            '<|open|>argument key="x" type="string"<|sep|>ok<|close|>argument<|sep|>'
+            "<|close|>call<|sep|>"
+        )
+        tool_calls = kimi_k3.parse_tool_call(test_case, None)
+        self.assertEqual(tool_calls, [{"name": "second", "arguments": {"x": "ok"}}])
+
         # Nothing parseable still raises
         with self.assertRaises(ValueError):
             kimi_k3.parse_tool_call(
